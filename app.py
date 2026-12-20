@@ -3,6 +3,14 @@ import manual_search
 from groq import Groq
 from datetime import datetime
 from supabase import create_client, Client
+@st.cache_resource
+def get_supabase_client():
+    return create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"]
+    )
+
+supabase = get_supabase_client()
 
 st.set_page_config(
     page_title="BioMed Equipment Copilot",
