@@ -100,9 +100,6 @@ elif page == "Manual Search":
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
 
-    if "tickets" not in st.session_state:
-        st.session_state.tickets = []
-
     st.subheader("Create Maintenance Ticket")
 
     with st.form("maintenance_ticket_form"):
@@ -120,20 +117,21 @@ elif page == "Maintenance Tickets":
 
         if submitted:
             if equipment and issue:
-                ticket_id = f"BIO-{len(st.session_state.tickets) + 1:04d}"
+                ticket_id = "BIO-" + datetime.now().strftime("%Y%m%d%H%M%S")
 
                 ticket = {
-                    "Ticket ID": ticket_id,
-                    "Equipment": equipment,
-                    "Issue": issue,
-                    "Priority": priority,
-                    "Reported By": reported_by,
-                    "Date & Time": datetime.now().strftime("%d-%m-%Y %H:%M")
+                    "ticket_id": ticket_id,
+                    "equipment": equipment,
+                    "issue": issue,
+                    "priority": priority,
+                    "reported_by": reported_by
                 }
 
-                st.session_state.tickets.append(ticket)
-
-                st.success(f"Ticket {ticket_id} created successfully!")
+                try:
+                    supabase.table("maintenance_tickets").insert(ticket).execute()
+                    st.success(f"Ticket {ticket_id} saved successfully!")
+                except Exception as e:
+                    st.error(f"Could not save ticket: {e}")
             else:
                 st.warning("Please enter Equipment Name and Fault Description.")
 
@@ -141,15 +139,28 @@ elif page == "Maintenance Tickets":
 
     st.subheader("Maintenance Ticket History")
 
-    if st.session_state.tickets:
-        for ticket in reversed(st.session_state.tickets):
-            with st.expander(
-                f"{ticket['Ticket ID']} | {ticket['Equipment']} | {ticket['Priority']}"
-            ):
-                for key, value in ticket.items():
-                    st.write(f"**{key}:** {value}")
-    else:
-        st.info("No maintenance tickets created yet.")
+    try:
+        response = (
+            supabase.table("maintenance_tickets")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        if response.data:
+            for ticket in response.data:
+                with st.expander(
+                    f"{ticket['ticket_id']} | {ticket['equipment']} | {ticket['priority']}"
+                ):
+                    st.write("**Issue:**", ticket["issue"])
+                    st.write("**Reported By:**", ticket["reported_by"])
+                    st.write("**Created:**", ticket["created_at"])
+        else:
+            st.info("No maintenance tickets found.")
+
+    except Exception as e:
+        st.error(f"Could not load ticket history: {e}")
+
 
 
 
