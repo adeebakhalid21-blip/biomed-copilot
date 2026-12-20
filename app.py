@@ -1,5 +1,6 @@
 
 import streamlit as st
+from groq import Groq
 
 st.set_page_config(
     page_title="BioMed Equipment Copilot",
@@ -8,56 +9,109 @@ st.set_page_config(
 )
 
 st.title("🏥 BioMed Equipment Copilot")
+st.caption("AI-powered Biomedical Engineering Assistant")
 
-st.subheader(
-    "AI-Powered Biomedical Equipment Maintenance Assistant"
-)
+# Connect to Groq
+try:
+    client = Groq(
+        api_key=st.secrets["GROQ_API_KEY"]
+    )
+    MODEL = st.secrets["GROQ_MODEL"]
 
-st.markdown("""
-Welcome to BioMed Equipment Copilot.
-
-An intelligent assistant designed for trained
-hospital biomedical engineering personnel.
-""")
-
-st.divider()
+except Exception:
+    st.error("Groq configuration missing. Check Streamlit Secrets.")
+    st.stop()
 
 st.sidebar.title("Navigation")
 
 page = st.sidebar.radio(
     "Select Module",
-    [
-        "Dashboard",
-        "Manual Search",
-        "Maintenance Tickets",
-        "Spare Parts",
-        "Preventive Maintenance"
-    ]
+    ["Dashboard", "AI Assistant", "Manual Search",
+     "Maintenance Tickets", "Spare Parts",
+     "Preventive Maintenance"]
 )
 
 if page == "Dashboard":
     st.header("Dashboard")
-    st.success("Welcome to your BioMed Equipment Copilot!")
+    st.success("BioMed Equipment Copilot is running!")
+    st.write("Your AI-powered biomedical assistant.")
+
+elif page == "AI Assistant":
+    st.header("Biomedical AI Assistant")
+
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    prompt = st.chat_input(
+        "Ask a biomedical engineering question..."
+    )
+
+    if prompt:
+        st.session_state.messages.append(
+            {"role": "user", "content": prompt}
+        )
+
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        try:
+            with st.chat_message("assistant"):
+                with st.spinner("Generating response..."):
+
+                    response = client.chat.completions.create(
+                        model=MODEL,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": (
+                                    "You are BioMed Equipment Copilot, "
+                                    "an assistant for trained hospital "
+                                    "biomedical engineering personnel. "
+                                    "Provide clear technical explanations. "
+                                    "Do not invent manufacturer specifications, "
+                                    "maintenance procedures or references. "
+                                    "Clearly state when information is uncertain. "
+                                    "Never replace official manufacturer "
+                                    "instructions or authorized procedures."
+                                )
+                            },
+                            *st.session_state.messages
+                        ],
+                        temperature=0.3,
+                        max_completion_tokens=1500
+                    )
+
+                    answer = response.choices[0].message.content
+
+                    st.markdown(answer)
+
+            st.session_state.messages.append(
+                {"role": "assistant", "content": answer}
+            )
+
+        except Exception as e:
+            st.error(f"Groq API error: {e}")
+
+    if st.button("Clear conversation"):
+        st.session_state.messages = []
+        st.rerun()
 
 elif page == "Manual Search":
     st.header("Equipment Manual Search")
-    question = st.text_input("Ask an equipment maintenance question")
-
-    if st.button("Search"):
-        if question:
-            st.info(f"Your question: {question}")
+    st.info("PDF-based manual search will be implemented next.")
 
 elif page == "Maintenance Tickets":
-    st.header("Maintenance Ticket")
-    equipment = st.text_input("Equipment name")
-    issue = st.text_area("Describe the problem")
-
-    if st.button("Submit Ticket"):
-        if equipment and issue:
-            st.success("Maintenance ticket prepared successfully!")
+    st.header("Maintenance Tickets")
+    st.info("Maintenance ticket module coming next.")
 
 elif page == "Spare Parts":
     st.header("Spare Parts Reference")
+    st.info("Spare parts module coming next.")
 
 elif page == "Preventive Maintenance":
     st.header("Preventive Maintenance Planner")
+    st.info("Preventive maintenance module coming next.")
