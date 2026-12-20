@@ -143,9 +143,56 @@ elif page == "Maintenance Tickets":
         st.info("No maintenance tickets created yet.")
 
 
+
 elif page == "Spare Parts":
     st.header("Spare Parts Reference")
-    st.info("Spare parts module coming next.")
+
+    if "spare_parts" not in st.session_state:
+        st.session_state.spare_parts = []
+
+    st.subheader("Add Spare Part")
+
+    with st.form("spare_parts_form"):
+        part_name = st.text_input("Spare Part Name")
+        part_number = st.text_input("Part Number")
+        equipment = st.text_input("Compatible Equipment")
+        manufacturer = st.text_input("Manufacturer")
+
+        submitted = st.form_submit_button("Save Spare Part")
+
+        if submitted:
+            if part_name and part_number:
+                st.session_state.spare_parts.append({
+                    "Part Name": part_name,
+                    "Part Number": part_number,
+                    "Equipment": equipment,
+                    "Manufacturer": manufacturer
+                })
+
+                st.success("Spare part saved successfully!")
+            else:
+                st.warning("Please enter Part Name and Part Number.")
+
+    st.divider()
+
+    st.subheader("Spare Parts Inventory")
+
+    search = st.text_input("Search Spare Parts")
+
+    filtered_parts = [
+        part for part in st.session_state.spare_parts
+        if search.lower() in str(part).lower()
+    ]
+
+    if filtered_parts:
+        for part in filtered_parts:
+            with st.expander(
+                f"{part['Part Name']} | {part['Part Number']}"
+            ):
+                for key, value in part.items():
+                    st.write(f"**{key}:** {value}")
+    else:
+        st.info("No matching spare parts found.")
 
 elif page == "Preventive Maintenance":
     st.header("Preventive Maintenance Planner")
