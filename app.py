@@ -1,4 +1,4 @@
-
+manual_search
 import streamlit as st
 from groq import Groq
 
@@ -101,9 +101,7 @@ elif page == "AI Assistant":
         st.rerun()
 
 elif page == "Manual Search":
-    st.header("Equipment Manual Search")
-    st.info("PDF-based manual search will be implemented next.")
-
+    manual_search
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
     st.info("Maintenance ticket module coming next.")
