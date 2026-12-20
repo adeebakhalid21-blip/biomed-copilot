@@ -194,7 +194,53 @@ elif page == "Spare Parts":
     else:
         st.info("No matching spare parts found.")
 
+
 elif page == "Preventive Maintenance":
     st.header("Preventive Maintenance Planner")
-    st.info("Preventive maintenance module coming next.")
+
+    if "pm_records" not in st.session_state:
+        st.session_state.pm_records = []
+
+    st.subheader("Schedule Preventive Maintenance")
+
+    with st.form("pm_form"):
+        equipment = st.text_input("Equipment Name")
+
+        frequency = st.selectbox(
+            "Maintenance Frequency",
+            ["Weekly", "Monthly", "Quarterly", "Six Monthly", "Yearly"]
+        )
+
+        next_date = st.date_input("Next Maintenance Date")
+
+        assigned_to = st.text_input("Assigned Technician")
+
+        submitted = st.form_submit_button("Save Schedule")
+
+        if submitted:
+            if equipment:
+                st.session_state.pm_records.append({
+                    "Equipment": equipment,
+                    "Frequency": frequency,
+                    "Next Maintenance": next_date.strftime("%d-%m-%Y"),
+                    "Assigned Technician": assigned_to
+                })
+
+                st.success("Maintenance schedule saved!")
+            else:
+                st.warning("Please enter Equipment Name.")
+
+    st.divider()
+
+    st.subheader("Maintenance Schedule")
+
+    if st.session_state.pm_records:
+        for record in st.session_state.pm_records:
+            with st.expander(
+                f"{record['Equipment']} | {record['Next Maintenance']}"
+            ):
+                for key, value in record.items():
+                    st.write(f"**{key}:** {value}")
+    else:
+        st.info("No maintenance schedules created yet.")
 
