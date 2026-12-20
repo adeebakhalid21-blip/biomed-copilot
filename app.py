@@ -1,6 +1,7 @@
 import streamlit as st
 import manual_search
 from groq import Groq
+from datetime import datetime
 
 st.set_page_config(
     page_title="BioMed Equipment Copilot",
@@ -86,8 +87,13 @@ elif page == "Manual Search":
     manual_search.show()
 
 
+
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
+
+    if "tickets" not in st.session_state:
+        st.session_state.tickets = []
+
     st.subheader("Create Maintenance Ticket")
 
     with st.form("maintenance_ticket_form"):
@@ -105,15 +111,37 @@ elif page == "Maintenance Tickets":
 
         if submitted:
             if equipment and issue:
-                st.success("Maintenance ticket created successfully!")
+                ticket_id = f"BIO-{len(st.session_state.tickets) + 1:04d}"
 
-                st.write("### Ticket Details")
-                st.write("Equipment:", equipment)
-                st.write("Issue:", issue)
-                st.write("Priority:", priority)
-                st.write("Reported By:", reported_by)
+                ticket = {
+                    "Ticket ID": ticket_id,
+                    "Equipment": equipment,
+                    "Issue": issue,
+                    "Priority": priority,
+                    "Reported By": reported_by,
+                    "Date & Time": datetime.now().strftime("%d-%m-%Y %H:%M")
+                }
+
+                st.session_state.tickets.append(ticket)
+
+                st.success(f"Ticket {ticket_id} created successfully!")
             else:
                 st.warning("Please enter Equipment Name and Fault Description.")
+
+    st.divider()
+
+    st.subheader("Maintenance Ticket History")
+
+    if st.session_state.tickets:
+        for ticket in reversed(st.session_state.tickets):
+            with st.expander(
+                f"{ticket['Ticket ID']} | {ticket['Equipment']} | {ticket['Priority']}"
+            ):
+                for key, value in ticket.items():
+                    st.write(f"**{key}:** {value}")
+    else:
+        st.info("No maintenance tickets created yet.")
+
 
 elif page == "Spare Parts":
     st.header("Spare Parts Reference")
