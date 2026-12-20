@@ -46,9 +46,7 @@ elif page == "AI Assistant":
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
-    prompt = st.chat_input(
-        "Ask a biomedical engineering question..."
-    )
+    prompt = st.chat_input("Ask a biomedical engineering question...")
 
     if prompt:
         st.session_state.messages.append(
@@ -61,23 +59,12 @@ elif page == "AI Assistant":
         try:
             with st.chat_message("assistant"):
                 with st.spinner("Generating response..."):
-
                     response = client.chat.completions.create(
                         model=MODEL,
                         messages=[
                             {
                                 "role": "system",
-                                "content": (
-                                    "You are BioMed Equipment Copilot, "
-                                    "an assistant for trained hospital "
-                                    "biomedical engineering personnel. "
-                                    "Provide clear technical explanations. "
-                                    "Do not invent manufacturer specifications, "
-                                    "maintenance procedures or references. "
-                                    "Clearly state when information is uncertain. "
-                                    "Never replace official manufacturer "
-                                    "instructions or authorized procedures."
-                                )
+                                "content": "You are a careful biomedical engineering assistant."
                             },
                             *st.session_state.messages
                         ],
@@ -86,7 +73,6 @@ elif page == "AI Assistant":
                     )
 
                     answer = response.choices[0].message.content
-
                     st.markdown(answer)
 
             st.session_state.messages.append(
@@ -96,12 +82,9 @@ elif page == "AI Assistant":
         except Exception as e:
             st.error(f"Groq API error: {e}")
 
-    if st.button("Clear conversation"):
-        st.session_state.messages = []
-        st.rerun()
-
-    elif page ==     "Manual Search":
+elif page == "Manual Search":
     manual_search.show()
+
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
     st.info("Maintenance ticket module coming next.")
@@ -113,3 +96,4 @@ elif page == "Spare Parts":
 elif page == "Preventive Maintenance":
     st.header("Preventive Maintenance Planner")
     st.info("Preventive maintenance module coming next.")
+
