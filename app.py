@@ -2,6 +2,7 @@ import streamlit as st
 import manual_search
 from groq import Groq
 from datetime import datetime
+from supabase import create_client, Client
 
 st.set_page_config(
     page_title="BioMed Equipment Copilot",
