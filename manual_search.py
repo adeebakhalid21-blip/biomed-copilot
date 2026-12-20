@@ -1,14 +1,11 @@
 
 import streamlit as st
-import manual_search
-from groq import Groq
 from pypdf import PdfReader
 from sentence_transformers import SentenceTransformer
 import faiss
 import numpy as np
 from groq import Groq
 
-st.header("📚 AI Equipment Manual Search")
 
 @st.cache_resource
 def load_embedding_model():
@@ -16,60 +13,54 @@ def load_embedding_model():
         "sentence-transformers/all-MiniLM-L6-v2"
     )
 
-@st.cache_resource
-def get_groq_client():
-    return Groq(api_key=st.secrets["GROQ_API_KEY"])
 
-uploaded_files = st.file_uploader(
-    "Upload manufacturer PDF manuals",
-    type=["pdf"],
-    accept_multiple_files=True
-)
+def show():
 
-def extract_pages(files):
-    chunks = []
+    st.header("📚 AI Equipment Manual Search")
 
-    for file in files:
-        reader = PdfReader(file)
+    uploaded_files = st.file_uploader(
+        "Upload manufacturer PDF manuals",
+        type=["pdf"],
+        accept_multiple_files=True
+    )
 
-        for page_num, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
+    if uploaded_files:
 
-            if text.strip():
-                chunks.append({
-                    "text": text,
-                    "source": file.name,
-                    "page": page_num
-                })
+        chunks = []
 
-    return chunks
+        for file in uploaded_files:
+            reader = PdfReader(file)
 
-def split_chunks(pages, chunk_size=1800, overlap=250):
-    chunks = []
+            for page_num, page in enumerate(reader.pages, start=1):
 
-    for page in pages:
-        text = page["text"]
+                text = page.extract_text() or ""
 
-        for start in range(0, len(text), chunk_size - overlap):
-            part = text[start:start + chunk_size]
+                if not text.strip():
+                    continue
 
-            if part.strip():
-                chunks.append({
-                    "text": part,
-                    "source": page["source"],
-                    "page": page["page"]
-                })
+                chunk_size = 1800
+                overlap = 250
+                step = chunk_size - overlap
 
-    return chunks
+                for start in range(0, len(text), step):
 
-if uploaded_files:
-    pages = extract_pages(uploaded_files)
-    chunks = split_chunks(pages)
+                    part = text[start:start + chunk_size]
 
-    st.success(f"Extracted {len(pages)} pages.")
+                    if part.strip():
+                        chunks.append({
+                            "text": part,
+                            "source": file.name,
+                            "page": page_num
+                        })
 
-    if chunks:
+        if not chunks:
+            st.warning("No readable text found in these PDFs.")
+            return
+
+        st.success(f"Extracted {len(chunks)} text sections.")
+
         with st.spinner("Preparing searchable manuals..."):
+
             model = load_embedding_model()
 
             embeddings = model.encode(
@@ -77,13 +68,16 @@ if uploaded_files:
                 normalize_embeddings=True
             ).astype("float32")
 
-            index = faiss.IndexFlatIP(embeddings.shape[1])
+            index = faiss.IndexFlatIP(
+                embeddings.shape[1]
+            )
+
             index.add(embeddings)
 
-        st.success(f"Indexed {len(chunks)} text sections.")
+        st.success("Manuals indexed successfully!")
 
         question = st.text_input(
-            "Ask a question about your equipment manual"
+            "Ask an equipment maintenance question"
         )
 
         if st.button("Search Manual") and question:
@@ -94,11 +88,14 @@ if uploaded_files:
             ).astype("float32")
 
             scores, indices = index.search(
-                query_embedding, min(4, len(chunks))
+                query_embedding,
+                min(4, len(chunks))
             )
 
             retrieved = [
-                chunks[i] for i in indices[0] if i >= 0
+                chunks[i]
+                for i in indices[0]
+                if i >= 0
             ]
 
             context = "\n\n".join(
@@ -107,45 +104,53 @@ if uploaded_files:
                 for c in retrieved
             )
 
-            prompt = f"""
-Answer the engineer's question using ONLY the
-provided manufacturer manual excerpts.
+            try:
 
-If the answer is not available, say so clearly.
-Do not invent technical specifications or procedures.
+                client = Groq(
+                    api_key=st.secrets["GROQ_API_KEY"]
+                )
 
-QUESTION:
-{question}
-
-MANUAL EXCERPTS:
-{context}
-"""
-
-            client = get_groq_client()
-
-            with st.spinner("Analysing manual..."):
                 response = client.chat.completions.create(
                     model=st.secrets["GROQ_MODEL"],
                     messages=[
                         {
                             "role": "system",
-                            "content": "You are a careful biomedical engineering documentation assistant."
+                            "content": (
+                                "You are a careful biomedical "
+                                "engineering documentation assistant. "
+                                "Answer using only the provided "
+                                "manufacturer manual excerpts. "
+                                "Do not invent specifications or "
+                                "maintenance procedures. State clearly "
+                                "when information is unavailable."
+                            )
                         },
-                        {"role": "user", "content": prompt}
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Question: {question}\n\n"
+                                f"Manual excerpts:\n{context}"
+                            )
+                        }
                     ],
                     temperature=0.1
                 )
 
-            st.subheader("AI Answer")
-            st.write(response.choices[0].message.content)
+                st.subheader("AI Answer")
 
-            st.subheader("Retrieved References")
-
-            for c in retrieved:
                 st.write(
-                    f"📄 {c['source']} — Page {c['page']}"
+                    response.choices[0].message.content
                 )
-                st.caption(c["text"][:350] + "...")
 
-else:
-    st.info("Upload one or more PDF equipment manuals to begin.")
+                st.subheader("Source References")
+
+                for c in retrieved:
+                    st.write(
+                        f"📄 {c['source']} — Page {c['page']}"
+                    )
+
+            except Exception as e:
+                st.error(f"AI response error: {e}")
+
+    else:
+        st.info("Upload a PDF equipment manual to begin.")
