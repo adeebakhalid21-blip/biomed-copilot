@@ -6,4 +6,4 @@ python-dotenv
 sentence-transformers
 numpy
 faiss-cpu
-supabase
+supabase>=2.28.0
