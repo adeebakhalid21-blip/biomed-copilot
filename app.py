@@ -1,5 +1,5 @@
-manual_search
 import streamlit as st
+import manual_search
 from groq import Groq
 
 st.set_page_config(
@@ -100,8 +100,8 @@ elif page == "AI Assistant":
         st.session_state.messages = []
         st.rerun()
 
-elif page == "Manual Search":
-    manual_search
+    elif page == "Manual Search":
+    manual_search.show()
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
     st.info("Maintenance ticket module coming next.")
