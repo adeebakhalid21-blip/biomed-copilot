@@ -100,7 +100,7 @@ elif page == "AI Assistant":
         st.session_state.messages = []
         st.rerun()
 
-    elif page == "Manual Search":
+    elif page ==     "Manual Search":
     manual_search.show()
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
