@@ -87,8 +87,38 @@ elif page == "Manual Search":
 
 elif page == "Maintenance Tickets":
     st.header("Maintenance Tickets")
-    st.info("Maintenance ticket module coming next.")
 
+    st.subheader("Create Maintenance Ticket")
+
+    with st.form("maintenance_ticket_form"):
+        equipment = st.text_input("Equipment Name")
+        model = st.text_input("Model / Serial Number")
+
+        issue = st.text_area("Describe the Fault or Issue")
+
+        priority = st.selectbox(
+            "Priority",
+            ["Low", "Medium", "High", "Critical"]
+        )
+
+        reported_by = st.text_input("Reported By")
+        location = st.text_input("Department / Location")
+
+        submitted = st.form_submit_button("Create Ticket")
+
+        if submitted:
+            if equipment and issue:
+                st.success("Maintenance ticket created successfully!")
+
+                st.write("### Ticket Details")
+                st.write("Equipment:", equipment)
+                st.write("Model:", model)
+                st.write("Issue:", issue)
+                st.write("Priority:", priority)
+                st.write("Reported By:", reported_by)
+                st.write("Location:", location)
+            else:
+                st.warning("Please enter Equipment Name and Fault Description.")
 elif page == "Spare Parts":
     st.header("Spare Parts Reference")
     st.info("Spare parts module coming next.")
